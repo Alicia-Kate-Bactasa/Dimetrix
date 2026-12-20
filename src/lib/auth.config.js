@@ -9,7 +9,12 @@ export const authConfig = {
     strategy: "jwt",
   },
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
+      // Profile edits (useSession().update) only touch the display fields.
+      if (trigger === "update") {
+        if (typeof session?.name === "string") token.name = session.name.slice(0, 100);
+        if (typeof session?.email === "string") token.email = session.email.slice(0, 254);
+      }
       if (user) {
         token.role = user.role;
         token.id = user.id;

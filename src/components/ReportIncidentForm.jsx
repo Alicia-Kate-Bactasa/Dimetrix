@@ -129,8 +129,8 @@ export default function ReportIncidentForm({ onSuccess }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!title.trim()) {
-      setErrorMsg("Please type a short headline describing what happened.");
+    if (title.trim().length < 3) {
+      setErrorMsg("Please type a headline of at least 3 characters.");
       return;
     }
 
@@ -159,12 +159,12 @@ export default function ReportIncidentForm({ onSuccess }) {
       area: selectedArea,
       barangay: barangay || barangayList[0] || "",
       source_type: "community",
-      verification_status: "verified",
-      verified: true,
+      verification_status: "unverified",
+      verified: false,
       confirmations_count: 1,
       flag_count: 0,
       description: description.trim(),
-      affected_households: households ? Number(households) : 0,
+      affected_households: households ? Number(households) : null,
       reporter_name: reporter.trim() || user?.full_name || "Community Member",
       latitude: finalLoc.lat,
       longitude: finalLoc.lng,
@@ -174,8 +174,8 @@ export default function ReportIncidentForm({ onSuccess }) {
     };
 
     try {
-      localStorage.setItem("dimetrix_last_report_ts", Date.now().toString());
       await apiClient.entities.Incident.create(newIncident);
+      localStorage.setItem("dimetrix_last_report_ts", Date.now().toString());
       window.dispatchEvent(new CustomEvent("dimetrix-incident-created", { detail: newIncident }));
       
       setDoneMessage("Salamat! Your report is live on the map.");
@@ -186,7 +186,7 @@ export default function ReportIncidentForm({ onSuccess }) {
         else router.push("/dashboard");
       }, 1600);
     } catch (e) {
-      setErrorMsg("Failed to submit report. Please try again.");
+      setErrorMsg(e.message || "Failed to submit report. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -349,6 +349,8 @@ export default function ReportIncidentForm({ onSuccess }) {
           value={title}
           onChange={(e) => { setTitle(e.target.value); setErrorMsg(""); }}
           placeholder="e.g. Power outage along Salinas Drive near IT Park"
+          minLength={3}
+          maxLength={200}
           className="h-10 rounded-xl"
           required
         />
@@ -359,6 +361,7 @@ export default function ReportIncidentForm({ onSuccess }) {
         <Textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
+          maxLength={2000}
           placeholder="Sparks, loud noise, or how widespread the outage appears..."
           className="rounded-xl"
           rows={2}
@@ -412,6 +415,7 @@ export default function ReportIncidentForm({ onSuccess }) {
           <Input
             value={reporter}
             onChange={(e) => setReporter(e.target.value)}
+            maxLength={100}
             placeholder="e.g. Resident"
             className="h-10 rounded-xl"
           />

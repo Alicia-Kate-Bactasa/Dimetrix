@@ -70,6 +70,10 @@ export async function POST(request, { params }) {
     serialized.has_flagged = true;
     return NextResponse.json(serialized);
   } catch (error) {
+    // Unique constraint: a concurrent request already recorded this vote.
+    if (error?.code === "P2002") {
+      return NextResponse.json({ error: "You have already flagged this report." }, { status: 400 });
+    }
     console.error("Flag incident error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

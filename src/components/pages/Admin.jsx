@@ -35,6 +35,7 @@ export default function Admin() {
   const [advHouseholds, setAdvHouseholds] = useState("");
   const [submittingAdv, setSubmittingAdv] = useState(false);
   const [advSuccess, setAdvSuccess] = useState(false);
+  const [advError, setAdvError] = useState("");
 
   const loadIncidents = async () => {
     setLoading(true);
@@ -146,6 +147,7 @@ export default function Admin() {
     if (!advTitle.trim()) return;
 
     setSubmittingAdv(true);
+    setAdvError("");
 
     const officialAdvisory = {
       id: "inc-official-" + Date.now(),
@@ -182,7 +184,7 @@ export default function Admin() {
         loadIncidents();
       }, 1500);
     } catch (e) {
-      console.warn("Advisory submit error", e);
+      setAdvError(e.message || "Failed to publish advisory.");
     } finally {
       setSubmittingAdv(false);
     }
@@ -263,6 +265,12 @@ export default function Admin() {
                 </div>
               )}
 
+              {advError && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 font-bold text-xs">
+                  {advError}
+                </div>
+              )}
+
               <div className="grid sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label className="font-bold text-xs">City / Area *</Label>
@@ -297,6 +305,8 @@ export default function Admin() {
                   <Input
                     value={advTitle}
                     onChange={(e) => setAdvTitle(e.target.value)}
+                    minLength={3}
+                    maxLength={200}
                     placeholder="e.g. Official Emergency Line Maintenance in Lapu-Lapu"
                     className="h-10 rounded-xl"
                     required
@@ -306,6 +316,7 @@ export default function Admin() {
                 <div className="space-y-1">
                   <Label className="font-bold text-xs">Official Source Link *</Label>
                   <Input
+                    type="url"
                     value={advSourceUrl}
                     onChange={(e) => setAdvSourceUrl(e.target.value)}
                     placeholder="https://facebook.com/advisories/..."
@@ -346,6 +357,7 @@ export default function Admin() {
                 <Textarea
                   value={advDescription}
                   onChange={(e) => setAdvDescription(e.target.value)}
+                  maxLength={2000}
                   placeholder="Official details (affected areas, estimated restoration time)..."
                   className="rounded-xl"
                   rows={2}

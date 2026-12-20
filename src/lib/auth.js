@@ -18,8 +18,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
 
+        // Emails are stored lowercase at registration.
         const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
+          where: { email: String(credentials.email).trim().toLowerCase() },
         });
 
         if (!user || !user.password) return null;

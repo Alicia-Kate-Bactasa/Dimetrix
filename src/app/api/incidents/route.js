@@ -61,9 +61,18 @@ export async function POST(request) {
       return NextResponse.json({ error: "Too many reports. Please wait before submitting again." }, { status: 429 });
     }
 
+    // Only admins may publish official or pre-verified reports.
+    const data = { ...result.data, confirmationsCount: 1 };
+    if (session.user.role !== "admin") {
+      data.sourceType = "community";
+      data.verificationStatus = "unverified";
+      data.verified = false;
+      data.sourceUrl = null;
+    }
+
     const incident = await prisma.incident.create({
       data: {
-        ...result.data,
+        ...data,
         userId: session.user.id,
         confirmations: {
           create: {

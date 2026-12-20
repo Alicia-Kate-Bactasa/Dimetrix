@@ -9,24 +9,36 @@ export default function ProfileModal({ isOpen, onClose }) {
   const { user, updateUser } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const [fullName, setFullName] = useState(user?.full_name || "Alicia Bactasa");
-  const [email, setEmail] = useState(user?.email || "alicia@dimetrix.io");
-  const [department, setDepartment] = useState(user?.department || "Community Outage Tracker");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
 
   if (!isOpen) return null;
 
-  const handleSave = (e) => {
-    e.preventDefault();
-    updateUser({
-      full_name: fullName,
-      email: email,
-      department: department
-    });
+  // Fill from the session when editing starts: it may not be loaded on first render.
+  const startEditing = () => {
+    setFullName(user?.full_name || "");
+    setEmail(user?.email || "");
+    setSaveError("");
+    setIsEditing(true);
+  };
 
-    setIsEditing(false);
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 2500);
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setSaveError("");
+    setSaving(true);
+    try {
+      await updateUser({ name: fullName, email });
+      setIsEditing(false);
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 2500);
+    } catch (err) {
+      setSaveError(err.message || "Failed to save profile.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -51,16 +63,16 @@ export default function ProfileModal({ isOpen, onClose }) {
           {/* Header */}
           <div className="flex items-center gap-4 mb-6 pb-6 border-b border-border">
             <div className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center font-hero font-bold text-xl shadow-lg shadow-primary/30 shrink-0">
-              {user?.full_name ? user.full_name.split(' ').map(n => n[0]).join('').slice(0, 2) : 'AB'}
+              {user?.full_name ? user.full_name.split(' ').map(n => n[0]).join('').slice(0, 2) : 'U'}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="font-hero font-bold text-2xl text-foreground">{user?.full_name || 'Alicia Bactasa'}</h2>
+                <h2 className="font-hero font-bold text-2xl text-foreground">{user?.full_name || 'User'}</h2>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-hero font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
                   <ShieldCheck className="w-3 h-3" /> Community Member
                 </span>
               </div>
-              <p className="font-body text-xs text-muted-foreground mt-0.5">{user?.email || 'alicia@dimetrix.io'}</p>
+              <p className="font-body text-xs text-muted-foreground mt-0.5">{user?.email || ''}</p>
             </div>
           </div>
 
@@ -80,11 +92,11 @@ export default function ProfileModal({ isOpen, onClose }) {
               <div className="rounded-2xl border border-border bg-muted/30 p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-body text-xs text-muted-foreground">Full Name</span>
-                  <span className="font-hero font-bold text-sm text-foreground">{user?.full_name || 'Alicia Bactasa'}</span>
+                  <span className="font-hero font-bold text-sm text-foreground">{user?.full_name || 'User'}</span>
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-border/50">
                   <span className="font-body text-xs text-muted-foreground">Email Address</span>
-                  <span className="font-hero font-bold text-xs text-foreground">{user?.email || 'alicia@dimetrix.io'}</span>
+                  <span className="font-hero font-bold text-xs text-foreground">{user?.email || ''}</span>
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-border/50">
                   <span className="font-body text-xs text-muted-foreground">Role / Title</span>
@@ -93,13 +105,13 @@ export default function ProfileModal({ isOpen, onClose }) {
                 <div className="flex items-center justify-between pt-2 border-t border-border/50">
                   <span className="font-body text-xs text-muted-foreground">Account Access</span>
                   <span className="font-hero font-bold text-xs uppercase px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
-                    {user?.role || 'Admin'}
+                    {user?.role || 'user'}
                   </span>
                 </div>
               </div>
 
               <Button
-                onClick={() => setIsEditing(true)}
+                onClick={startEditing}
                 className="w-full h-12 rounded-2xl font-hero font-bold text-sm shadow-md"
               >
                 <Edit3 className="w-4 h-4 mr-2" /> Edit Profile Details
@@ -114,6 +126,8 @@ export default function ProfileModal({ isOpen, onClose }) {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   className="h-11 rounded-xl"
+                  minLength={2}
+                  maxLength={100}
                   required
                 />
               </div>
@@ -129,14 +143,9 @@ export default function ProfileModal({ isOpen, onClose }) {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label className="font-hero font-bold">Role / Community Title</Label>
-                <Input
-                  value={department}
-                  onChange={(e) => setDepartment(e.target.value)}
-                  className="h-11 rounded-xl"
-                />
-              </div>
+              {saveError && (
+                <p className="text-xs text-rose-500 font-medium">{saveError}</p>
+              )}
 
               <div className="flex gap-3 pt-2">
                 <Button
@@ -149,6 +158,7 @@ export default function ProfileModal({ isOpen, onClose }) {
                 </Button>
                 <Button
                   type="submit"
+                  disabled={saving}
                   className="flex-1 h-12 rounded-2xl font-hero font-bold text-sm shadow-md"
                 >
                   <Save className="w-4 h-4 mr-2" /> Save Changes

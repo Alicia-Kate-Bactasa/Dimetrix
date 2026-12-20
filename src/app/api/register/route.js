@@ -26,9 +26,7 @@ export async function POST(request) {
       return NextResponse.json({ error: "Validation failed", details: result.error.format() }, { status: 400 });
     }
 
-    const name = result.data.name.trim().replace(/[<>&]/g, "");
-    const email = result.data.email.toLowerCase();
-    const { password } = result.data;
+    const { name, email, password } = result.data;
 
     const existingUser = await prisma.user.findUnique({
       where: { email },
