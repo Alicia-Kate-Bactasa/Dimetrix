@@ -43,6 +43,16 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ error: "Incident not found" }, { status: 404 });
     }
 
+    // Admins may change anything; owners only the content of their own report.
+    if (session.user.role !== "admin") {
+      if (existing.userId !== session.user.id) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+      for (const key of ["sourceType", "sourceUrl", "verificationStatus", "verified", "confirmationsCount", "flagCount"]) {
+        delete result.data[key];
+      }
+    }
+
     if (result.data.flagCount === 0) {
       await prisma.incidentFlag.deleteMany({ where: { incidentId: id } });
     }
@@ -73,7 +83,7 @@ export async function DELETE(request, { params }) {
       return NextResponse.json({ error: "Incident not found" }, { status: 404 });
     }
 
-    if (existing.userId && existing.userId !== session.user.id && session.user.role !== "admin") {
+    if (existing.userId !== session.user.id && session.user.role !== "admin") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

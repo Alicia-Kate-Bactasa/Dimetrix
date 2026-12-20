@@ -47,9 +47,9 @@ export async function PATCH(request) {
     }
 
     const data = {};
-    if (result.data.name !== undefined) data.name = result.data.name.trim().replace(/[<>&]/g, "");
+    if (result.data.name !== undefined) data.name = result.data.name;
     if (result.data.email !== undefined) {
-      const email = result.data.email.toLowerCase();
+      const { email } = result.data;
       const existing = await prisma.user.findUnique({ where: { email } });
       if (existing && existing.id !== session.user.id) {
         return NextResponse.json({ error: "Email already in use" }, { status: 409 });

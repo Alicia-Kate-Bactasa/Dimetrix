@@ -2,6 +2,7 @@
 import { createContext, useContext } from "react";
 import { useSession, signIn, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { errorMessage } from "@/api/apiClient";
 
 const AuthContext = createContext();
 
@@ -11,7 +12,7 @@ export const AuthProvider = ({ children }) => {
 };
 
 export const useAuth = () => {
-  const { data: session, status } = useSession();
+  const { data: session, status, update } = useSession();
   const router = useRouter();
 
   const user = session?.user
@@ -35,15 +36,15 @@ export const useAuth = () => {
     appPublicSettings: null,
     authChecked: status !== "loading",
     updateUser: async (data) => {
-      try {
-        await fetch("/api/user", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(data),
-        });
-      } catch (e) {
-        console.warn("Failed to update user", e);
-      }
+      const res = await fetch("/api/user", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error(await errorMessage(res, "Failed to update profile"));
+      const { name, email } = await res.json();
+      // Refresh the JWT so the new name/email show without signing in again.
+      await update({ name, email });
     },
     login: async (email, password) => {
       const result = await signIn("credentials", {

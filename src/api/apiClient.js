@@ -2,6 +2,17 @@
 
 const API_BASE = "/api";
 
+// Prefer the first field-level validation message over the generic error.
+export async function errorMessage(res, fallback) {
+  try {
+    const body = await res.json();
+    const field = Object.values(body?.details || {}).find((v) => v?._errors?.length);
+    return field?._errors[0] || body?.error || fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
 export const INITIAL_SEED_INCIDENTS = []; // No longer needed, kept for backward compat
 
 export const apiClient = {
@@ -18,7 +29,7 @@ export const apiClient = {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
         });
-        if (!res.ok) throw new Error("Failed to create incident");
+        if (!res.ok) throw new Error(await errorMessage(res, "Failed to create incident"));
         return res.json();
       },
       update: async (id, updates) => {
@@ -112,10 +123,10 @@ export const apiClient = {
       return res.json();
     },
     resetPasswordRequest: async (email) => {
-      return { success: true, email };
+      throw new Error("Password reset by email is not available yet.");
     },
-    resetPassword: async ({ resetToken, newPassword }) => {
-      return { success: true };
+    resetPassword: async () => {
+      throw new Error("Password reset by email is not available yet.");
     },
   },
 };

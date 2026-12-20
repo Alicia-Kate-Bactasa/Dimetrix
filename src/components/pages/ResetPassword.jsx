@@ -8,7 +8,7 @@ import { Lock, Loader2, AlertTriangle } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 
 export default function ResetPassword() {
-  const [searchParams] = useSearchParams();
+  const searchParams = useSearchParams();
   const resetToken = searchParams.get("token");
 
   const [newPassword, setNewPassword] = useState("");
