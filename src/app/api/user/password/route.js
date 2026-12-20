@@ -36,8 +36,11 @@ export async function POST(request) {
       where: { id: session.user.id },
     });
 
-    if (!user || !user.password) {
+    if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+    if (!user.password) {
+      return NextResponse.json({ error: "This account signs in with Google and has no password." }, { status: 400 });
     }
 
     const isValid = await bcrypt.compare(currentPassword, user.password);
