@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { Button, Input, Label, InputOTP, InputOTPGroup, InputOTPSlot, toast } from "@/components/ui";
 import { UserPlus, Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
 export default function Register() {
@@ -154,6 +155,8 @@ export default function Register() {
           {error}
         </div>
       )}
+
+      <GoogleSignInButton callbackUrl={returnTo} />
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">

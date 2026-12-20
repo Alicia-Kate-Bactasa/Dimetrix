@@ -6,12 +6,20 @@ import { useAuth } from "@/lib/AuthContext";
 import { Button, Input, Label } from "@/components/ui";
 import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => {
+    // Auth.js sends failed Google sign-ins back here with ?error=
+    const code = new URLSearchParams(window.location.search).get("error");
+    if (!code) return "";
+    return code === "OAuthAccountNotLinked"
+      ? "That email already has a password account. Log in with your password."
+      : "Sign-in failed. Please try again.";
+  });
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const router = useRouter();
@@ -62,6 +70,8 @@ export default function Login() {
           {error}
         </div>
       )}
+
+      <GoogleSignInButton callbackUrl={returnTo} />
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
